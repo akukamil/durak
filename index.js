@@ -4834,11 +4834,9 @@ stickers={
 	show_panel() {
 
 
-		if (objects.big_msg_cont.visible === true || objects.req_cont.visible === true || objects.stickers_cont.ready===false) {
+		if (objects.big_msg_cont.visible || objects.req_cont.visible || objects.stickers_cont.ready) {
 			return;
 		}
-
-
 
 		//ничего не делаем если панель еще не готова
 		if (objects.stickers_cont.ready===false || objects.stickers_cont.visible===true || state!=="p")
