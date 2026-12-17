@@ -5101,6 +5101,7 @@ lobby={
 			this.add_card_ai();
 		}
 
+
 		//определяем комнату
 		room_to_go=this.get_room_to_go()
 		if (ROOM_NAME!==room_to_go)
@@ -5114,7 +5115,7 @@ lobby={
 		
 		this.players_list_updated(this.global_players)
 		
-		state_setter.trySet({state:'o'})
+		set_state({state:'o'})
 
 	},
 
@@ -5146,24 +5147,29 @@ lobby={
 
 	players_list_updated(players) {
 
-		//tables
+		//это столы
 		let tables = {};
 
-		//free players
+		//это свободные игроки
 		let single = {};
 
-		//need to convert
+		//конвертируем сокращенные данные начали 25.06.2025, нужно позже перейти полностью на сокращенный режим
 		for (let uid in players){
 
 			const player=players[uid]
-			if (player.n) player.name=player.n
-			if (player.r) player.rating=player.r
-			if (player.s) player.state=player.s
-			if (player.h) player.hidden=player.h||player.hidden //нужно изменить потом
-			if (player.g) player.game_id=player.g
+			if (player.n)
+				player.name=player.n
+			if (player.r)
+				player.rating=player.r
+			if (player.s)
+				player.state=player.s
+			if (player.h)
+				player.hidden=player.h||player.hidden //нужно изменить потом
+			if (player.g)
+				player.game_id=player.g
 		}
 
-		//removing invalid players
+		//удаляем инвалидных игроков
 		for (let uid in players){
 			const pdata=players[uid]
 
@@ -5171,66 +5177,56 @@ lobby={
 				delete players[uid];
 		}
 
-		//We create an additional object for players and expand the opponent's ID.
-		const p_data = JSON.parse(JSON.stringify(players));
+		//делаем дополнительный объект с игроками и расширяем id соперника
+		let p_data = JSON.parse(JSON.stringify(players));
 
-		//making array of single players and updating cache
+		//создаем массив свободных игроков и обновляем кэш
 		for (let uid in players){
 
 			const pdata=players[uid];
 
-			//updating cache
+			//обновляем кэш с первыми данными
 			players_cache.update_params(uid,pdata)
 
 			if (pdata.state!=='p'&&!pdata.hidden)
 				single[uid] = pdata.name;
 		}
 
-		//only table players
+		//оставляем только тех кто за столом
 		for (let uid in p_data)
 			if (p_data[uid].state !== 'p')
 				delete p_data[uid];
 
-		//adding full ID of opponent
+		//дополняем полными ид оппонента
 		for (let uid in p_data) {
 			const small_opp_id = p_data[uid].opp_id;
-			if(!small_opp_id) continue
-			//проходимся по соперникам в лоббби
+			//проходимся по соперникам
 			for (let uid2 in players) {
 				let s_id=uid2.substring(0,10);
 				if (small_opp_id === s_id) {
-					p_data[uid].opp_id = uid2
-					break
+					//дополняем полным id
+					p_data[uid].opp_id = uid2;
 				}
-				p_data[uid].opp_id='x'				
 			}
 		}
 
-		//detecting tables
+		//определяем столы
 		for (let uid in p_data) {
 			const opp_id = p_data[uid].opp_id;
-			
-			if (opp_id==='x'){
-				tables[uid] = opp_id;
-				delete p_data[opp_id];
-				continue
-			}
-			
-			if (p_data[opp_id]) {								
+			if (p_data[opp_id]) {
 				if (uid === p_data[opp_id].opp_id && !tables[uid]) {
 					tables[uid] = opp_id;
 					delete p_data[opp_id];
 				}
-				continue
 			}
 		}
 
-		//counting how many free players and tables
+		//считаем сколько одиночных игроков и сколько столов
 		const num_of_single = Object.keys(single).length;
 		const num_of_tables = Object.keys(tables).length;
 		const num_of_cards = num_of_single + num_of_tables;
 
-		//if there free players cards too many then removing some tables cards
+		//если карточек слишком много то убираем столы
 		if (num_of_cards > objects.mini_cards.length) {
 			const num_of_tables_cut = num_of_tables - (num_of_cards - objects.mini_cards.length);
 			const num_of_tables_to_cut = num_of_tables - num_of_tables_cut;
@@ -5242,43 +5238,45 @@ lobby={
 			}
 		}
 
-		//we remove the cards of players who have left and update the cards of those who remain
-		for(let i=1;i<objects.mini_cards.length;i++) {
-			const card=objects.mini_cards[i]
-			if (card.visible && card.type === 'single') {
-				const card_uid = card.uid
+		//убираем карточки пропавших игроков и обновляем карточки оставшихся
+		for(let i=this.starting_card;i<objects.mini_cards.length;i++) {
+			if (objects.mini_cards[i].visible === true && objects.mini_cards[i].type === 'single') {
+				const card_uid = objects.mini_cards[i].uid;
 				if (single[card_uid] === undefined)
-					card.visible = false
+					objects.mini_cards[i].visible = false;
 				else
 					this.update_existing_card({id:i, state:players[card_uid].state, rating:players[card_uid].rating, name:players[card_uid].name});
 			}
 		}
 
-		//identifying new players who need to be added
-		new_single = {}
+		//определяем новых игроков которых нужно добавить
+		new_single = {};
+
 		for (let p in single) {
 
 			let found = 0;
 			for(let i=0;i<objects.mini_cards.length;i++) {
-				const card=objects.mini_cards[i]
-				if (card.visible && card.type === 'single')
-					if (p === card.uid)
-						found = 1
+
+				if (objects.mini_cards[i].visible === true && objects.mini_cards[i].type === 'single') {
+					if (p ===  objects.mini_cards[i].uid) {
+						found = 1;
+					}
+				}
 			}
 
-			if (!found)
+			if (found === 0)
 				new_single[p] = single[p];
 		}
 
-		//remove the tables that are no longer present (i.e., those not in the new list) and keep the new ones
-		for(let i=1;i<objects.mini_cards.length;i++) {
-			const card=objects.mini_cards[i]
-			if (card.visible && card.type === 'table') {
+		//убираем исчезнувшие столы (если их нет в новом перечне) и оставляем новые
+		for(let i=this.starting_card;i<objects.mini_cards.length;i++) {
 
-				const uid1 = card.uid1;
-				const uid2 = card.uid2;
+			if (objects.mini_cards[i].visible && objects.mini_cards[i].type === 'table') {
 
-				let found = 0
+				const uid1 = objects.mini_cards[i].uid1;
+				const uid2 = objects.mini_cards[i].uid2;
+
+				let found = 0;
 
 				for (let t in tables) {
 					const t_uid1 = t;
@@ -5289,24 +5287,24 @@ lobby={
 					}
 				}
 
-				if (!found)
-					card.visible = false;
+				if (found === 0)
+					objects.mini_cards[i].visible = false;
 			}
 		}
 
-		//we place new players in the available slots
+		//размещаем на свободных ячейках новых игроков
 		for (let uid in new_single)
 			this.place_new_card({uid, state:players[uid].state, name : players[uid].name,  rating : players[uid].rating});
 
-		//we place NEW tables wherever there is space
+		//размещаем НОВЫЕ столы где свободно
 		for (let uid in tables) {
-			const name1=players[uid]?.name||''
-			const name2=players[tables[uid]]?.name||''
+			const name1=players[uid].name
+			const name2=players[tables[uid]].name
 
-			const rating1= players[uid]?.rating||''
-			const rating2= players[tables[uid]]?.rating||''
+			const rating1= players[uid].rating
+			const rating2= players[tables[uid]].rating
 
-			const game_id=players[uid]?.game_id;
+			const game_id=players[uid].game_id;
 			this.place_table({uid1:uid,uid2:tables[uid],name1, name2, rating1, rating2,game_id});
 		}
 
@@ -5864,35 +5862,34 @@ lobby={
 	disconnect(){		
 		console.log('lobby disconnected')
 		this.global_players={}
+		if(ROOM_NAME)
+			fbs.ref(ROOM_NAME).off()
 		this.state_listener_on=0
 	},
 
-	async connect(){
+	connect(){
 
 		console.log('lobby connected');
-		
-		this.global_players=await my_ws.ref(ROOM_NAME).get()||{}
-		this.players_list_updated(this.global_players)
-		
-		my_ws.ref(ROOM_NAME).ss_child_changed(s=>{
-			this.global_players[s.k]=s.v
-			lobby.players_list_updated(this.global_players)
-		})
-		
-		my_ws.ref(ROOM_NAME).ss_child_added(s=>{
-			this.global_players[s.k]=s.v
-			lobby.players_list_updated(this.global_players)
-		})
-		
-		my_ws.ref(ROOM_NAME).ss_child_removed(s=>{
-			if(s.k)
-				delete this.global_players[s.k]
-			if(s.key)
-				delete this.global_players[s.key]			
-			lobby.players_list_updated(this.global_players)
-		})
+		fbs.ref(ROOM_NAME).on('child_changed', snapshot => {
+			const val=snapshot.val()
+			//console.log('child_changed',snapshot.key,val,JSON.stringify(val).length)
+			this.global_players[snapshot.key]=val;
+			lobby.players_list_updated(this.global_players);
+		});
+		fbs.ref(ROOM_NAME).on('child_added', snapshot => {
+			const val=snapshot.val()
+			//console.log('child_added',snapshot.key,val,JSON.stringify(val).length)
+			this.global_players[snapshot.key]=val;
+			lobby.players_list_updated(this.global_players);
+		});
+		fbs.ref(ROOM_NAME).on('child_removed', snapshot => {
+			const val=snapshot.val()
+			//console.log('child_removed',snapshot.key,val,JSON.stringify(val).length)
+			delete this.global_players[snapshot.key];
+			lobby.players_list_updated(this.global_players);
+		});
 
-		my_ws.ref(ROOM_NAME+'/'+my_data.uid).remove_on_close()
+		fbs.ref(ROOM_NAME+'/'+my_data.uid).onDisconnect().remove()
 		this.state_listener_on=1
 
 	},
@@ -5900,13 +5897,8 @@ lobby={
 	change_room(new_room){
 		
 		this.disconnect()
-		if(ROOM_NAME){
-			my_ws.ref(ROOM_NAME+'/'+my_data.uid).remove()			
-			my_ws.ref(ROOM_NAME).child_added_off()
-			my_ws.ref(ROOM_NAME).child_changed_off()
-			my_ws.ref(ROOM_NAME).child_removed_off()			
-		}
-
+		if(ROOM_NAME)
+			fbs.ref(ROOM_NAME+'/'+my_data.uid).remove()
 		ROOM_NAME=new_room
 		this.connect()
 		
@@ -5914,7 +5906,7 @@ lobby={
 		const room_desc='КОМНАТА #'+ROOM_NAME.slice(6)
 		objects.t_room_name.text=room_desc	
 		
-		state_setter.trySet({state:'o'})
+		set_state({state:'o'})
 	},
 
 	process(){
@@ -6444,6 +6436,22 @@ top3={
 
 }
 
+function set_state(params) {
+
+	if (params.state!==undefined)
+		state=params.state;
+
+	if (params.hidden!==undefined)
+		hidden=+params.hidden;
+
+	let small_opp_id="";
+	if (opp_data.uid!==undefined)
+		small_opp_id=opp_data.uid.substring(0,10);
+
+	//fbs.ref(ROOM_NAME+'/'+my_data.uid).set({state:state,name:my_data.name, rating:my_data.rating, hidden:hidden, opp_id:small_opp_id});
+	fbs.ref(ROOM_NAME+'/'+my_data.uid).set({s:state, n:my_data.name, r:my_data.rating, h:hidden, opp_id:small_opp_id, g:game_id});
+}
+
 function resize() {
 
     const vpw = document.body.clientWidth;  // Width of the viewport
@@ -6827,12 +6835,7 @@ async function init_game_env(l) {
 	pixi_obj.style.boxShadow = "0 0 25px rgb(140, 150,150)";
 	pixi_obj.style.outline = '1px solid rgb(165, 165, 185)';
 	
-	//это для неизвестных соперников
-	players_cache.x={};
-	players_cache.x.name='';
-	players_cache.x.rating='';
-	players_cache.x.texture=PIXI.Texture.WHITE;
-		
+	
 	//изменение размера окна
 	resize()
 	window.addEventListener("resize", resize)	
@@ -6902,7 +6905,7 @@ async function init_game_env(l) {
 
 	//подключение сокета
 	objects.id_log.text='Подключение к серверу my_ws...'
-	await my_ws.init2('wss://mtserver2.ru',4443)
+	await my_ws.init()
 	
 	//загружаем остальные данные
 	objects.id_log.text='Запрос к Google... '
@@ -7022,7 +7025,7 @@ async function init_game_env(l) {
 	main_menu.activate()	
 
 	//устанавливаем мой статус в онлайн
-	state_setter.trySet({state:'o'})
+	set_state({state:'o'})
 	
 	if (game_platform==='YANDEX')
 		window.ysdk.features.LoadingAPI?.ready()	
