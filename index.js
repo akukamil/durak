@@ -2161,6 +2161,19 @@ mp_game={
 		
 	},
 
+	async get_safe_gid(){
+				
+		for (let i=0;i<100;i++){
+			
+			const gid=irnd(1,999)
+			const board_tm=await fbs_once('opp_timeouts/'+gid)
+			if (!board_tm || SERVER_TM-board_tm>300_000)
+				return gid
+		}	
+		
+		return irnd(1000,2000)
+	},
+
 	send_move (data) {
 		
 		my_log.add({e:'send_move',data,tm:Date.now()})
@@ -2357,6 +2370,7 @@ mp_game={
 			['my_win',WIN , ['Вы выиграли!\n','You win!\nOpponent out of time']],
 			['opp_win',LOSE, ['Вы проиграли!\n','You lose!\nYou out of time']],
 			['draw' ,DRAW, ['Ничья','Draw!']],
+			['my_cheat' ,DRAW, ['Эта игра уже была завершена','Draw!']],
 			['timer_error' ,LOSE, ['Ошибка таймера!','Timer error!']],
 			['my_timeout',LOSE, ['Вы проиграли!\nУ вас закончилось время','You lose!\nYou out of time']],
 			['opp_timeout',WIN , ['Вы выиграли!\nУ соперника закончилось время','You win!\nOpponent out of time']],
@@ -3566,18 +3580,20 @@ confirm_dialog = {
 
 keep_alive=()=>{
 
-	if (hidden) {
+	if (hidden === 1) {
+
 		//убираем из списка если прошло время с момента перехода в скрытое состояние
 		let cur_ts = Date.now();
 		let sec_passed = (cur_ts - hidden_state_start)/1000;
-		if (sec_passed > 100 )	my_ws.ref(ROOM_NAME+'/'+my_data.uid).remove();
+		if ( sec_passed > 100 )	fbs.ref(ROOM_NAME+"/"+my_data.uid).remove();
 		return;
 	}
 
-	fbs.ref('players/'+my_data.uid+'/tm').set(firebase.database.ServerValue.TIMESTAMP);
+	fbs.ref("players/"+my_data.uid+"/tm").set(firebase.database.ServerValue.TIMESTAMP);
+	//fbs.ref("inbox/"+my_data.uid).onDisconnect().remove();
+	fbs.ref(ROOM_NAME+"/"+my_data.uid).onDisconnect().remove();
 
-
-	state_setter.trySet({keep_alive:1});
+	set_state({});
 }
 
 const kill_game = async function() {
