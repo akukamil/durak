@@ -2473,10 +2473,10 @@ mp_game={
 
 	stickersBtnDown(){
 		
-		if (objects.stickers_cont.visible){
+		if (anim3.any_on()||objects.stickers_cont.visible||objects.big_msg_cont.visible || state!=="p"){
 			sound.play('locked');
 			return;				
-		}
+		}	
 		
 		sound.play('click')
 		anim3.add(objects.stickersBtn,{scale_xy:[0.666, 0.6,'ease2back']},true,0.1);
@@ -4832,15 +4832,6 @@ stickers={
 	promise_resolve_recive :0,
 
 	show_panel() {
-
-
-		if (objects.big_msg_cont.visible || objects.req_cont.visible || objects.stickers_cont.ready) {
-			return;
-		}
-
-		//ничего не делаем если панель еще не готова
-		if (objects.stickers_cont.ready===false || objects.stickers_cont.visible===true || state!=="p")
-			return;
 
 		//анимационное появление панели стикеров
 		anim3.add(objects.stickers_cont,{y:[450, objects.stickers_cont.sy,'easeOutBack']}, true, 0.2);
