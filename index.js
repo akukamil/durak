@@ -544,7 +544,7 @@ class chat_record_class extends PIXI.Container {
 
 			if (msg_bcg_width>300){
 				this.msg_tm.anchor.set(1,0);
-				this.msg_tm.y=this.avatar.y+52;
+				this.msg_tm.y=this.avatar.y+55;
 				this.msg_tm.x=msg_bcg_width+55;
 			}else{
 				this.msg_tm.anchor.set(0,0);
