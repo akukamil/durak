@@ -143,6 +143,24 @@ fbs_once=async function(path){
 	return info.val();
 }
 
+fbsOnceTimeout = async function (path, timeoutMs = 3000) {
+	
+	let timer;
+
+	try {
+		const info = await Promise.race([
+			fbs.ref(path).get(),
+			new Promise(resolve => {
+				timer = setTimeout(() => resolve('FBS_TIMEOUT'), timeoutMs);
+			})
+		]);
+
+		return info === 'FBS_TIMEOUT' ? info : info.val();
+	} finally {
+		clearTimeout(timer);
+	}
+};
+
 class player_mini_card_class extends PIXI.Container {
 
 	constructor(x,y,id) {
@@ -2065,7 +2083,7 @@ mp_game={
 
 	},
 
-	async activate (role, seed, blind) {
+	async activate(role, seed, blind) {
 
 		my_log.log_arr=[]
 		my_log.add({e:'start',seed:seed||'noseed',stm:SERVER_TM||'nostm',tm:Date.now()})
@@ -2136,6 +2154,9 @@ mp_game={
 		const lose_rating = my_data.rating-20
 		if (lose_rating >100 && lose_rating<9999)
 			fbs.ref('players/'+my_data.uid+'/rating').set(lose_rating);
+
+		//clear timeouts
+		fbs.ref(`timeouts/${game_id}`).remove()
 
 		//устанавливаем локальный и удаленный статус
 		state_setter.trySet({state:'p'});
@@ -2365,6 +2386,16 @@ mp_game={
 		table.state = 'stop'
 		let energy_bonus=0
 		let crystals_bonus=0
+				
+		//check and claim timeout wins
+		if (result==='opp_timeout'){
+			const check=await fbsOnceTimeout(`timeouts/${game_id}`,2000)
+			if (check){
+				result='my_cheat'
+			}else{
+				fbs.ref(`timeouts/${game_id}`).set(1)
+			}			
+		}
 
 		const res_array = [
 			['my_win',WIN , ['Вы выиграли!\n','You win!\nOpponent out of time']],
@@ -3764,7 +3795,7 @@ req_dialog = {
 		IAM_CALLED=0
 
 		//отправляем информацию о согласии играть с идентификатором игры и сидом
-		game_id=hf.randIntInc(2,999999)
+		game_id=hf.randIntInc(2,99999)
 		const seed = hf.randIntInc(2,999999)
 		
 		fbs.ref('inbox/'+opp_data.uid).set({sender:my_data.uid,message:'ACCEPT',tm:Date.now(),game_id,seed})
