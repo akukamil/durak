@@ -2401,7 +2401,7 @@ mp_game={
 			['my_win',WIN , ['Вы выиграли!\n','You win!\nOpponent out of time']],
 			['opp_win',LOSE, ['Вы проиграли!\n','You lose!\nYou out of time']],
 			['draw' ,DRAW, ['Ничья','Draw!']],
-			['my_cheat' ,DRAW, ['Эта игра уже была завершена','Draw!']],
+			['my_cheat' ,LOSE, ['Эта игра уже была завершена','Draw!']],
 			['timer_error' ,LOSE, ['Ошибка таймера!','Timer error!']],
 			['my_timeout',LOSE, ['Вы проиграли!\nУ вас закончилось время','You lose!\nYou out of time']],
 			['opp_timeout',WIN , ['Вы выиграли!\nУ соперника закончилось время','You win!\nOpponent out of time']],
